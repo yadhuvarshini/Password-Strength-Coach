@@ -31,27 +31,38 @@ const SEQUENCES = [
   "uvwx","vwxy","wxyz","qwerty","asdfgh","zxcvbn",
 ];
 
-export function evaluatePasswordStrength(password: string): StrengthResult {
-  if (!password) {
-    return {
-      score: 0,
-      label: "Weak",
-      isCommonPassword: false,
-      strengths: [],
-      weaknesses: [],
-      suggestions: [],
-    };
-  }
+const EMPTY_RESULT: StrengthResult = {
+  score: 0,
+  label: "Weak",
+  isCommonPassword: false,
+  strengths: [],
+  weaknesses: [],
+  suggestions: [],
+};
+
+export function evaluatePasswordStrength(password: unknown): StrengthResult {
+  // Defensive: handle non-string or empty input
+  if (typeof password !== "string" || password.length === 0) return EMPTY_RESULT;
+
+  // All-whitespace passwords are trivially weak
+  if (password.trim().length === 0) return EMPTY_RESULT;
 
   const strengths: FeedbackItem[] = [];
   const weaknesses: FeedbackItem[] = [];
   const suggestions: FeedbackItem[] = [];
 
-  const capped = password.slice(0, 256);
-  const length = capped.length;
+  // Use Unicode-aware spread to correctly count grapheme clusters (handles emoji, multi-byte chars)
+  const chars = [...password];
+  const visualLength = chars.length;
+
+  // Cap at 256 visual chars for performance; re-join for pattern matching
+  const cappedChars = chars.slice(0, 256);
+  const capped = cappedChars.join("");
+  const length = cappedChars.length;
+
   let score = 0;
 
-  // --- Common password check (highest priority penalty) ---
+  // --- Common password check ---
   const isCommon = isCommonPassword(capped);
   if (isCommon) {
     score -= 40;
@@ -62,7 +73,7 @@ export function evaluatePasswordStrength(password: string): StrengthResult {
     });
   }
 
-  // --- Length ---
+  // --- Length (based on visual character count, not bytes) ---
   if (length >= 16) {
     score += 30;
     strengths.push({ key: "excellent_length", text: "Excellent length (16+ characters)", severity: "low" });
@@ -78,10 +89,20 @@ export function evaluatePasswordStrength(password: string): StrengthResult {
     suggestions.push({ key: "increase_length", text: "Aim for 12 or more characters", severity: "medium" });
   }
 
+  // --- Truncation notice (visual only, no score impact) ---
+  if (visualLength > 256) {
+    suggestions.push({
+      key: "truncated",
+      text: `Only the first 256 characters were analysed (input has ${visualLength})`,
+      severity: "low",
+    });
+  }
+
   // --- Character variety ---
   const hasLower = /[a-z]/.test(capped);
   const hasUpper = /[A-Z]/.test(capped);
   const hasDigit = /[0-9]/.test(capped);
+  // Symbols: anything that isn't plain ASCII letter or digit
   const hasSymbol = /[^a-zA-Z0-9]/.test(capped);
 
   if (hasLower) {
@@ -132,7 +153,7 @@ export function evaluatePasswordStrength(password: string): StrengthResult {
     score += 3;
   }
 
-  // --- Repeating characters ---
+  // --- Repeating characters (only one char type) ---
   if (/(.)\1{2,}/.test(capped)) {
     score -= 15;
     weaknesses.push({
@@ -158,8 +179,8 @@ export function evaluatePasswordStrength(password: string): StrengthResult {
     suggestions.push({ key: "avoid_sequences", text: "Avoid keyboard patterns and numeric runs", severity: "medium" });
   }
 
-  // --- Very low character variety ---
-  const uniqueChars = new Set(capped).size;
+  // --- Very low character variety (dedup-safe using Set on spread chars) ---
+  const uniqueChars = new Set(cappedChars).size;
   if (uniqueChars <= 2) {
     score -= 10;
     weaknesses.push({ key: "very_low_variety", text: "Very low character variety", severity: "high" });

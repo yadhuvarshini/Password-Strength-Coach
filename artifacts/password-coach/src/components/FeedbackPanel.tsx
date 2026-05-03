@@ -1,9 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, XCircle, Lightbulb, AlertTriangle, AlertCircle, Info } from "lucide-react";
-import type { FeedbackItem, Severity } from "@/utils/strengthEvaluator";
+import type { FeedbackItem, Severity, StrengthLabel } from "@/utils/strengthEvaluator";
 import { educationMap } from "@/utils/educationMap";
+import { CopySection } from "@/components/CopySection";
 
 interface FeedbackPanelProps {
+  score: number;
+  label: StrengthLabel;
   strengths: FeedbackItem[];
   weaknesses: FeedbackItem[];
   suggestions: FeedbackItem[];
@@ -28,17 +31,19 @@ const SEVERITY_BADGE: Record<Severity, { label: string; className: string; icon:
   },
 };
 
-export function FeedbackPanel({ strengths, weaknesses, suggestions, isCommonPassword }: FeedbackPanelProps) {
+export function FeedbackPanel({
+  score,
+  label,
+  strengths,
+  weaknesses,
+  suggestions,
+  isCommonPassword,
+}: FeedbackPanelProps) {
   const hasContent = strengths.length > 0 || weaknesses.length > 0 || suggestions.length > 0;
   if (!hasContent) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      className="space-y-3"
-    >
+    <div className="space-y-3">
       {isCommonPassword && (
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
@@ -58,7 +63,15 @@ export function FeedbackPanel({ strengths, weaknesses, suggestions, isCommonPass
       <WeaknessSection items={weaknesses} />
       <StrengthsSection items={strengths} />
       <SuggestionsSection items={suggestions} />
-    </motion.div>
+
+      <CopySection
+        score={score}
+        label={label}
+        strengths={strengths}
+        weaknesses={weaknesses}
+        suggestions={suggestions}
+      />
+    </div>
   );
 }
 
@@ -78,6 +91,7 @@ function WeaknessSection({ items }: { items: FeedbackItem[] }) {
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2, delay: i * 0.04 }}
               className="rounded-lg bg-slate-900/60 border border-slate-800 p-3 space-y-1.5"
+              layout
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
@@ -114,6 +128,7 @@ function StrengthsSection({ items }: { items: FeedbackItem[] }) {
               exit={{ opacity: 0, x: -8 }}
               transition={{ duration: 0.18, delay: i * 0.04 }}
               className="flex items-center gap-2 text-sm text-slate-300"
+              layout
             >
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
               {item.text}
@@ -141,6 +156,7 @@ function SuggestionsSection({ items }: { items: FeedbackItem[] }) {
                 exit={{ opacity: 0, x: -8 }}
                 transition={{ duration: 0.18, delay: i * 0.04 }}
                 className="rounded-lg bg-slate-900/40 border border-slate-800/60 p-3 space-y-1"
+                layout
               >
                 <div className="flex items-start gap-2">
                   <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5" />
@@ -158,7 +174,15 @@ function SuggestionsSection({ items }: { items: FeedbackItem[] }) {
   );
 }
 
-function Section({ label, labelColor, children }: { label: string; labelColor: string; children: React.ReactNode }) {
+function Section({
+  label,
+  labelColor,
+  children,
+}: {
+  label: string;
+  labelColor: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-2">
       <p className={`text-xs font-semibold uppercase tracking-wider ${labelColor}`}>{label}</p>
