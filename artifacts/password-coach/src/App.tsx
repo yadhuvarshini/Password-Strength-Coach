@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Shield, Info } from "lucide-react";
 import { PasswordInput } from "@/components/PasswordInput";
 import { StrengthMeter } from "@/components/StrengthMeter";
+import { FeedbackPanel } from "@/components/FeedbackPanel";
+import { PassphraseGuide } from "@/components/PassphraseGuide";
 import { evaluatePasswordStrength } from "@/utils/strengthEvaluator";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -11,12 +13,12 @@ function App() {
   const result = useMemo(() => evaluatePasswordStrength(password), [password]);
 
   return (
-    <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-background">
+    <div className="min-h-[100dvh] w-full flex items-start justify-center p-4 pt-12 pb-12 bg-background">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="w-full max-w-md space-y-6"
+        className="w-full max-w-md space-y-5"
       >
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -41,23 +43,40 @@ function App() {
           transition={{ delay: 0.2, duration: 0.5 }}
         >
           <Card className="border-border bg-card shadow-xl shadow-black/20">
-            <CardContent className="p-6 space-y-6">
+            <CardContent className="p-6 space-y-5">
               <PasswordInput value={password} onChange={setPassword} />
-              <StrengthMeter
-                score={result.score}
-                label={result.label}
-                strengths={result.strengths}
-                weaknesses={result.weaknesses}
-                suggestions={result.suggestions}
-              />
+              <StrengthMeter score={result.score} label={result.label} />
             </CardContent>
           </Card>
         </motion.div>
+
+        {password && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            <FeedbackPanel
+              strengths={result.strengths}
+              weaknesses={result.weaknesses}
+              suggestions={result.suggestions}
+              isCommonPassword={result.isCommonPassword}
+            />
+          </motion.div>
+        )}
 
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.35, duration: 0.5 }}
+        >
+          <PassphraseGuide />
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.45, duration: 0.5 }}
           className="flex items-start gap-3 p-4 bg-slate-900/50 rounded-lg border border-slate-800"
         >
           <Info className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
